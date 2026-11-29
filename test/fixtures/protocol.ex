@@ -7,7 +7,7 @@ defprotocol CustomProtocol do
   def plus_two(bar)
 end
 
-defimpl CustomProtocol, for: Number do
+defimpl CustomProtocol, for: Integer do
   @doc """
   Special plus one docs
   """

@@ -1,19 +1,23 @@
 defmodule ExDocJson.MixProject do
   use Mix.Project
 
-  @version "0.2.1"
+  @version "0.3.0"
+  @source_url "https://github.com/milmazz/ex_doc_json"
 
   def project do
     [
       app: :ex_doc_json,
       version: @version,
-      elixir: "~> 1.14",
+      elixir: "~> 1.15",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       description: "Creates documentation for Elixir projects in JSON format",
       package: package(),
       name: "ExDocJSON",
-      docs: docs()
+      source_url: @source_url,
+      docs: docs(),
+      # Fixtures are compiled by test/test_helper.exs
+      test_ignore_filters: [&String.starts_with?(&1, "test/fixtures/")]
     ]
   end
 
@@ -26,7 +30,7 @@ defmodule ExDocJson.MixProject do
 
   defp deps do
     [
-      {:ex_doc, "~> 0.30"},
+      {:ex_doc, "~> 0.40"},
       {:jason, "~> 1.4"}
     ]
   end
@@ -36,18 +40,17 @@ defmodule ExDocJson.MixProject do
       maintainers: ["Milton Mazzarri"],
       licenses: ["Apache-2.0"],
       links: %{
-        "GitHub" => "https://github.com/milmazz/ex_doc_json",
-        "Docs" => "http://hexdocs.pm/ex_doc_json/#{@version}"
+        "GitHub" => @source_url,
+        "Changelog" => "https://hexdocs.pm/ex_doc_json/changelog.html"
       }
     ]
   end
 
   defp docs do
     [
-      extras: ["README.md"],
+      extras: ["README.md", "CHANGELOG.md"],
       source_ref: "v#{@version}",
-      main: "readme",
-      source_url: "https://github.com/milmazz/ex_doc_json"
+      main: "readme"
     ]
   end
 end

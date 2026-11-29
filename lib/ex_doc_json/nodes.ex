@@ -1,64 +1,3 @@
-require Protocol
-
-# Represents a Module
-Protocol.derive(Jason.Encoder, ExDoc.ModuleNode,
-  only: [
-    :annotations,
-    :deprecated,
-    :doc_format,
-    :doc_line,
-    :docs,
-    :docs_groups,
-    :group,
-    :language,
-    :module,
-    :nested_title,
-    :source_doc,
-    :source_path,
-    :source_url,
-    :title,
-    :type,
-    :typespecs
-  ]
-)
-
-# Represents an individual type
-Protocol.derive(Jason.Encoder, ExDoc.TypeNode,
-  only: [
-    # :spec,
-    :annotations,
-    :arity,
-    :deprecated,
-    :doc_line,
-    :name,
-    :rendered_doc,
-    :signature,
-    :source_doc,
-    :source_path,
-    :source_url,
-    :type
-  ]
-)
-
-# Represents an individual function
-Protocol.derive(Jason.Encoder, ExDoc.FunctionNode,
-  only: [
-    # :specs,
-    :annotations,
-    :arity,
-    # :defaults,
-    :deprecated,
-    :doc_line,
-    :group,
-    :rendered_doc,
-    :signature,
-    :source_doc,
-    :source_path,
-    :source_url,
-    :type
-  ]
-)
-
 defmodule ExDocJSON.ProjectNode do
   @moduledoc """
   Structure that represents a *project*
@@ -72,10 +11,11 @@ defmodule ExDocJSON.ProjectNode do
   * `version` - Project version
   * `description` - Project summary description
   * `homepage_url` - Specifies the project's home page
+  * `source_url` - Specifies the project's source code location
   * `language` - Identifies the primary language of the documents.
-  * `icon` - Identifies the URL of the project's logo
+  * `icon` - Path to the project's logo
   * `items` - This JSON object contains modules, exceptions, protocols,
-    Mix tasks, and extras details.
+    behaviours, Mix tasks, and extras details.
   """
 
   @derive [Jason.Encoder]
@@ -86,18 +26,20 @@ defmodule ExDocJSON.ProjectNode do
     :items,
     :language,
     :name,
+    :source_url,
     :version,
     about: "ExDoc/version/1"
   ]
 
   @type t :: %__MODULE__{
           about: String.t(),
-          description: String.t(),
-          homepage_url: String.t(),
-          icon: String.t(),
+          description: String.t() | nil,
+          homepage_url: String.t() | nil,
+          icon: String.t() | nil,
           items: map,
           language: String.t(),
           name: String.t(),
+          source_url: String.t() | nil,
           version: String.t()
         }
 end
