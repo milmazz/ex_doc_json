@@ -30,7 +30,8 @@ defmodule ExDocJson.MixProject do
 
   defp deps do
     [
-      {:ex_doc, "~> 0.40"},
+      # v0.40.0 has no `description` in the formatter configuration.
+      {:ex_doc, "~> 0.40 and >= 0.40.1"},
       {:jason, "~> 1.4"}
     ]
   end

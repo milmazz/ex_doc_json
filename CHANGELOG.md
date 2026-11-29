@@ -2,8 +2,8 @@
 
 ## v0.3.0
 
-This release makes the formatter work with ExDoc v0.40 and later, which
-revamped its formatter API.
+This release makes the formatter work with ExDoc v0.40.1 and later. ExDoc
+v0.40 revamped its formatter API.
 
 ### Enhancements
 
@@ -12,7 +12,8 @@ revamped its formatter API.
     being read from the Mix project running the formatter. This also makes
     the formatter usable outside of Mix
   * Add `source_url` to the top-level information
-  * Add `id`, `name`, and `defaults` to functions, callbacks, and types
+  * Add `id` and `defaults` to functions, callbacks, and types
+  * Add `name` to functions and callbacks, and `group` to types
   * Add `id` and `nested_context` to modules
   * Add `type` to extras, and export extras that link to an external URL
   * Documentation in the `application/erlang+html` format is exported as
@@ -27,10 +28,13 @@ revamped its formatter API.
 
 ### Backwards incompatible changes
 
-  * Require ExDoc `~> 0.40` and Elixir `~> 1.15`
+  * Require ExDoc v0.40.1 or later and Elixir `~> 1.15`
   * `docs_groups` now lists the groups that have members, including `Types`,
     as reported by ExDoc
-  * `docs` is ordered by group, and by name within each group
+  * `docs` and `typespecs` are ordered by group, and by name within each
+    group
+  * Opaque types no longer have the `opaque` annotation, as ExDoc stopped
+    adding it: their `type` is still `opaque`
   * Remove `rendered_doc` from functions and types: it was always `null`
   * Remove `title_content` from extras: use `title`
   * `ExDoc.Formatter.JSON.run` now takes three arguments (the formatter

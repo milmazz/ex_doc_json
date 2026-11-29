@@ -16,8 +16,9 @@ def deps do
 end
 ```
 
-It requires ExDoc v0.40 or later. For earlier versions of ExDoc, use
-`ex_doc_json` v0.2.
+It requires ExDoc v0.40.1 or later. `ex_doc_json` v0.2 works with ExDoc
+v0.30.0 to v0.30.7 only; there is no release for the ExDoc versions in
+between.
 
 ## Usage
 
