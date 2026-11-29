@@ -160,20 +160,20 @@ defmodule ExDoc.Formatter.JSON do
       deprecated: node.deprecated,
       annotations: node.annotations,
       doc_format: node.source_format,
-      source_doc: source_doc(node),
+      source_doc: source_doc(node.source_doc, node.source_format),
       doc_line: node.moduledoc_line,
       source_path: node.source_path || node.moduledoc_file,
       source_url: node.source_url,
       docs_groups: Enum.map(node.docs_groups, & &1.title),
-      docs: Enum.map(docs, &doc_node/1),
-      typespecs: Enum.map(typespecs, &doc_node/1)
+      docs: Enum.map(docs, &doc_node(&1, node.source_format)),
+      typespecs: Enum.map(typespecs, &doc_node(&1, node.source_format))
     }
   end
 
   defp type?(%DocNode{id: "t:" <> _}), do: true
   defp type?(%DocNode{}), do: false
 
-  defp doc_node(%DocNode{} = node) do
+  defp doc_node(%DocNode{} = node, format) do
     %{
       id: node.id,
       name: node.name,
@@ -184,7 +184,7 @@ defmodule ExDoc.Formatter.JSON do
       group: node.group,
       deprecated: node.deprecated,
       annotations: node.annotations,
-      source_doc: source_doc(node),
+      source_doc: source_doc(node.source_doc, format),
       doc_line: node.doc_line,
       source_path: node.doc_file,
       source_url: node.source_url
@@ -210,13 +210,17 @@ defmodule ExDoc.Formatter.JSON do
   # Documentation comes straight from the docs chunk: a map of languages to
   # contents, or the atoms :none and :hidden. Markdown content is a string and
   # is exported verbatim. The `application/erlang+html` format is a tree of
-  # tuples, which has no JSON representation, so it is exported as HTML.
-  defp source_doc(%{source_doc: %{} = source_doc, doc: doc}) do
+  # tuples, which has no JSON representation, so it is exported as HTML. Each
+  # language is converted on its own, as ExDoc only parses the English one.
+  defp source_doc(%{} = source_doc, format) do
     Map.new(source_doc, fn
-      {language, content} when is_binary(content) -> {language, content}
-      {language, _content} -> {language, doc && ExDoc.DocAST.to_html(doc)}
+      {language, content} when is_binary(content) ->
+        {language, content}
+
+      {language, content} ->
+        {language, content |> ExDoc.DocAST.parse!(format) |> ExDoc.DocAST.to_html()}
     end)
   end
 
-  defp source_doc(%{source_doc: source_doc}), do: source_doc
+  defp source_doc(source_doc, _format), do: source_doc
 end

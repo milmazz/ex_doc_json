@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
 
-    name: Build and test (Elixir ${{ matrix.elixir }}, OTP ${{ matrix.otp }})
+    name: Build and test (Elixir ${{ matrix.elixir }}, OTP ${{ matrix.otp }}${{ matrix.ex_doc && format(', ExDoc {0}', matrix.ex_doc) || '' }})
     runs-on: ubuntu-latest
 
     strategy:
@@ -22,25 +22,34 @@ jobs:
           # Oldest versions supported by ExDoc
           - elixir: '1.15'
             otp: '26'
+          # Oldest ExDoc supported by this project, instead of the locked one
+          - elixir: '1.15'
+            otp: '26'
+            ex_doc: '0.40.1'
           - elixir: '1.20'
             otp: '29'
             lint: true
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Set up Elixir
-      uses: erlef/setup-beam@v1
+      uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
       with:
         elixir-version: ${{ matrix.elixir }}
         otp-version: ${{ matrix.otp }}
     - name: Restore dependencies cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: deps
         key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
         restore-keys: ${{ runner.os }}-mix-
     - name: Install dependencies
       run: mix deps.get
+    - name: Use the oldest supported ExDoc
+      if: ${{ matrix.ex_doc }}
+      run: mix deps.update ex_doc
+      env:
+        EX_DOC_VERSION: ${{ matrix.ex_doc }}
     - name: Check formatting
       if: ${{ matrix.lint }}
       run: mix format --check-formatted

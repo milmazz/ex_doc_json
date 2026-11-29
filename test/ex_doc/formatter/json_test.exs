@@ -25,7 +25,9 @@ defmodule ExDoc.Formatter.JSONTest do
         options
       )
 
-    ExDoc.generate("Elixir", "1.0.1", [beam_dir], options)
+    {project, options} = Keyword.pop(options, :project, "Elixir")
+
+    ExDoc.generate(project, "1.0.1", [beam_dir], options)
   end
 
   defp decode(tmp_dir, filename \\ "elixir.json") do
@@ -39,7 +41,15 @@ defmodule ExDoc.Formatter.JSONTest do
       assert [%{entrypoint: entrypoint, formatter: JSON, warned?: false}] = generate(context)
 
       assert Path.expand(entrypoint) == Path.join(context.tmp_dir, "elixir.json")
-      assert File.read!(Path.join(context.tmp_dir, ".build.json")) == "elixir.json\n"
+    end
+
+    test "lets ExDoc remove the file of a previous build", context do
+      generate(context)
+      assert File.exists?(Path.join(context.tmp_dir, "elixir.json"))
+
+      generate(context, project: "Renamed")
+      assert File.exists?(Path.join(context.tmp_dir, "renamed.json"))
+      refute File.exists?(Path.join(context.tmp_dir, "elixir.json"))
     end
 
     test "implements the formatter behaviour without autolinking" do
@@ -156,7 +166,7 @@ defmodule ExDoc.Formatter.JSONTest do
                find(items["tasks"], "title", "mix custom")
     end
 
-    test "export missing and hidden documentation as is", %{items: items} do
+    test "export missing documentation as none", %{items: items} do
       assert %{"source_doc" => "none", "docs" => [], "docs_groups" => []} =
                find(items["modules"], "title", "CompiledWithDocs.Nested")
     end
@@ -220,6 +230,27 @@ defmodule ExDoc.Formatter.JSONTest do
     end
   end
 
+  describe "groups" do
+    test "order functions by group", context do
+      generate(context, groups_for_docs: [Examples: &(&1[:purpose] == :example)])
+
+      module = find(decode(context.tmp_dir)["items"]["modules"], "title", "CompiledWithDocs")
+
+      assert module["docs_groups"] == ["Examples", "Functions"]
+
+      assert Enum.map(module["docs"], &{&1["group"], &1["id"]}) == [
+               {"Examples", "example/2"},
+               {"Examples", "example_with_h3/0"},
+               {"Functions", "__struct__/0"},
+               {"Functions", "example_1/0"},
+               {"Functions", "example_without_docs/0"},
+               {"Functions", "flatten/1"},
+               {"Functions", "is_zero/1"},
+               {"Functions", "name/with/slashes/0"}
+             ]
+    end
+  end
+
   describe "extras" do
     test "include pages in their source format", context do
       generate(context, groups_for_extras: [Guides: ~r/README/])
@@ -233,6 +264,40 @@ defmodule ExDoc.Formatter.JSONTest do
                  "source" => "`RandomError`\n" <> _,
                  "source_path" => "test/fixtures/README.md",
                  "source_url" => @source_url <> "/blob/main/test/fixtures/README.md#L1"
+               }
+             ] = decode(context.tmp_dir)["items"]["extras"]
+    end
+
+    test "include cheatsheets, notebooks, and plain text", context do
+      generate(context,
+        extras: [
+          "test/fixtures/cheatsheet.cheatmd",
+          "test/fixtures/notebook.livemd",
+          "test/fixtures/notice.txt"
+        ]
+      )
+
+      assert [
+               %{
+                 "id" => "cheatsheet",
+                 "title" => "Cheatsheet",
+                 "type" => "cheatmd",
+                 "source" => "# Cheatsheet\n\n## Basics\n\n#### Lists\n" <> _,
+                 "source_path" => "test/fixtures/cheatsheet.cheatmd"
+               },
+               %{
+                 "id" => "notebook",
+                 "title" => "Notebook",
+                 "type" => "livemd",
+                 "source" => "# Notebook\n\n## Section\n" <> _,
+                 "source_path" => "test/fixtures/notebook.livemd"
+               },
+               %{
+                 "id" => "notice",
+                 "title" => "notice",
+                 "type" => "extra",
+                 "source" => "Plain *text*, exported as is.\n",
+                 "source_path" => "test/fixtures/notice.txt"
                }
              ] = decode(context.tmp_dir)["items"]["extras"]
     end
@@ -280,14 +345,6 @@ defmodule ExDoc.Formatter.JSONTest do
                 group: "Functions",
                 source_doc: erlang_doc,
                 doc: doc
-              },
-              %ExDoc.DocNode{
-                id: "stop/0",
-                name: :stop,
-                type: :function,
-                signature: "stop()",
-                group: "Functions",
-                source_doc: :hidden
               }
             ]
           }
@@ -305,11 +362,70 @@ defmodule ExDoc.Formatter.JSONTest do
                    %{
                      "id" => "start/0",
                      "source_doc" => %{"en" => "<p>Returns <code>ok</code>.</p>"}
-                   },
-                   %{"id" => "stop/0", "source_doc" => "hidden"}
+                   }
                  ]
                }
              ] = decode(context.tmp_dir, "erlang.json")["items"]["modules"]
+    end
+
+    test "exports each language of documentation that is not a string", context do
+      formatter_config = ExDoc.Formatter.Config.build("Erlang", "1.0.0", output: context.tmp_dir)
+
+      module = %ExDoc.ModuleNode{
+        id: "sample",
+        module: :sample,
+        title: "sample",
+        type: :module,
+        language: ExDoc.Language.Erlang,
+        source_format: "application/erlang+html",
+        source_doc: %{"en" => [{:p, [], ["Hello"]}], "es" => [{:p, [], ["Hola"]}]},
+        # ExDoc only parses the English documentation
+        doc: [{:p, [], ["Hello"], %{}}],
+        docs_groups: [
+          %ExDoc.DocGroupNode{
+            title: "Functions",
+            docs: [
+              %ExDoc.DocNode{
+                id: "start/0",
+                name: :start,
+                type: :function,
+                signature: "start()",
+                group: "Functions",
+                source_doc: %{"es" => [{:p, [], ["Inicia"]}]},
+                doc: nil
+              }
+            ]
+          }
+        ]
+      }
+
+      JSON.run(formatter_config, [module], [])
+
+      assert [
+               %{
+                 "source_doc" => %{"en" => "<p>Hello</p>", "es" => "<p>Hola</p>"},
+                 "docs" => [%{"id" => "start/0", "source_doc" => %{"es" => "<p>Inicia</p>"}}]
+               }
+             ] = decode(context.tmp_dir, "erlang.json")["items"]["modules"]
+    end
+
+    test "exports hidden documentation as is", context do
+      formatter_config = ExDoc.Formatter.Config.build("Elixir", "1.0.1", output: context.tmp_dir)
+
+      module = %ExDoc.ModuleNode{
+        id: "Hidden",
+        module: Hidden,
+        title: "Hidden",
+        type: :module,
+        language: ExDoc.Language.Elixir,
+        source_format: "text/markdown",
+        source_doc: :hidden
+      }
+
+      JSON.run(formatter_config, [module], [])
+
+      assert [%{"title" => "Hidden", "source_doc" => "hidden"}] =
+               decode(context.tmp_dir)["items"]["modules"]
     end
 
     test "keeps modules of unknown kinds", context do

@@ -30,8 +30,9 @@ defmodule ExDocJson.MixProject do
 
   defp deps do
     [
-      # v0.40.0 has no `description` in the formatter configuration.
-      {:ex_doc, "~> 0.40 and >= 0.40.1"},
+      # v0.40.0 has no `description` in the formatter configuration. CI sets
+      # EX_DOC_VERSION to test against the oldest supported version.
+      {:ex_doc, System.get_env("EX_DOC_VERSION", "~> 0.40 and >= 0.40.1")},
       {:jason, "~> 1.4"}
     ]
   end
