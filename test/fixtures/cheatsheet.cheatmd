@@ -1,0 +1,9 @@
+# Cheatsheet
+
+## Basics
+
+#### Lists
+
+```elixir
+[1, 2, 3]
+```

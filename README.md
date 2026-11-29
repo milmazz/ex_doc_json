@@ -11,14 +11,19 @@ dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:ex_doc_json, "~> 0.1.0", only: [:test, :dev], runtime: false}
+    {:ex_doc_json, "~> 0.3.0", only: :dev, runtime: false}
   ]
 end
 ```
 
+It requires ExDoc v0.40.1 or later. `ex_doc_json` v0.2 works with ExDoc
+v0.30.0 to v0.30.7 only; there is no release for the ExDoc versions in
+between.
+
 ## Usage
 
-In `mix.exs` add the formatters configuration:
+Run `mix docs --formatter json`, or add the formatter to your documentation
+configuration in `mix.exs` to have it run along the default ones on `mix docs`:
 
 ```elixir
 def project do
@@ -29,13 +34,15 @@ def project do
 
     # Docs
     docs: [
-      formatters: ["html", "epub", ExDoc.Formatter.JSON]
+      formatters: ["html", "epub", "json"]
     ]
   ]
 end
 ```
 
-Or you can usage the following command: `mix docs --formatter json`
+The documentation is written to a single file in the output directory, named
+after the project: `doc/my_app.json` in the example above. See
+`ExDoc.Formatter.JSON` for a description of its contents.
 
 Further documentation can be found at <https://hexdocs.pm/ex_doc_json>.
 
